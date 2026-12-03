@@ -16,7 +16,7 @@ class Webhook extends Api
     {
         /** @var object $response */
         $response = $this->get(
-            'c/'.$this->companyId.'/webhooks/subscriptions',
+            'c/'.$this->companyId.'/subscriptions',
         );
 
         if (! $response->success) {
@@ -32,7 +32,7 @@ class Webhook extends Api
     {
         /** @var object $response */
         $response = $this->get(
-            'c/'.$this->companyId.'/webhooks/subscriptions/'.$subscriptionId,
+            'c/'.$this->companyId.'/subscriptions/'.$subscriptionId,
         );
 
         if (! $response->success) {
@@ -48,7 +48,7 @@ class Webhook extends Api
     {
         /** @var object $response */
         $response = $this->destroy(
-            'c/'.$this->companyId.'/webhooks/subscriptions/'.$subscriptionId
+            'c/'.$this->companyId.'/subscriptions/'.$subscriptionId
         );
 
         if (! $response->success) {
@@ -72,7 +72,7 @@ class Webhook extends Api
 
         /** @var object $response */
         $response = $this->post(
-            'c/'.$this->companyId.'/webhooks/subscriptions',
+            'c/'.$this->companyId.'/subscriptions',
             $body
         );
 
@@ -99,7 +99,7 @@ class Webhook extends Api
 
         /** @var object $response */
         $response = $this->put(
-            'c/'.$this->companyId.'/webhooks/subscriptions/'.$subscriptionId,
+            'c/'.$this->companyId.'/subscriptions/'.$subscriptionId,
             $body
         );
 
