@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\MessageBag;
 use OfflineAgency\LaravelFattureInCloudV2\Api\Webhook;
@@ -10,7 +11,7 @@ use OfflineAgency\LaravelFattureInCloudV2\Entities\Webhook\WebhookSubscriptionLi
 describe('Webhook', function () {
     it('lists webhook subscriptions', function () {
         Http::fake([
-            'c/*/webhooks/subscriptions' => Http::response([
+            'c/*/subscriptions' => Http::response([
                 'data' => [
                     ['id' => 'sub_1', 'sink' => 'https://example.com/hook1', 'verified' => true, 'types' => ['it.fattureincloud.api.v2.client.created']],
                     ['id' => 'sub_2', 'sink' => 'https://example.com/hook2', 'verified' => false, 'types' => ['it.fattureincloud.api.v2.invoice.created']],
@@ -28,7 +29,7 @@ describe('Webhook', function () {
 
     it('checks if webhook list has items', function () {
         Http::fake([
-            'c/*/webhooks/subscriptions' => Http::response([
+            'c/*/subscriptions' => Http::response([
                 'data' => [
                     ['id' => 'sub_1', 'sink' => 'https://example.com/hook', 'verified' => true, 'types' => []],
                 ],
@@ -43,7 +44,7 @@ describe('Webhook', function () {
 
     it('checks if webhook list is empty', function () {
         Http::fake([
-            'c/*/webhooks/subscriptions' => Http::response([
+            'c/*/subscriptions' => Http::response([
                 'data' => [],
             ], 200),
         ]);
@@ -56,7 +57,7 @@ describe('Webhook', function () {
 
     it('handles error on list webhook subscriptions', function () {
         Http::fake([
-            'c/*/webhooks/subscriptions' => Http::response([
+            'c/*/subscriptions' => Http::response([
                 'code' => 'UNAUTHORIZED',
                 'message' => 'Unauthorized',
             ], 401),
@@ -72,7 +73,7 @@ describe('Webhook', function () {
         $subscriptionId = 'sub_abc123';
 
         Http::fake([
-            'c/*/webhooks/subscriptions/'.$subscriptionId => Http::response([
+            'c/*/subscriptions/'.$subscriptionId => Http::response([
                 'data' => [
                     'id' => $subscriptionId,
                     'sink' => 'https://example.com/hook',
@@ -91,7 +92,7 @@ describe('Webhook', function () {
 
     it('handles error on webhook subscription detail', function () {
         Http::fake([
-            'c/*/webhooks/subscriptions/*' => Http::response([
+            'c/*/subscriptions/*' => Http::response([
                 'code' => 'NOT_FOUND',
                 'message' => 'Not found',
             ], 404),
@@ -107,7 +108,7 @@ describe('Webhook', function () {
         $subscriptionId = 'sub_abc123';
 
         Http::fake([
-            'c/*/webhooks/subscriptions/'.$subscriptionId => Http::response(null, 200),
+            'c/*/subscriptions/'.$subscriptionId => Http::response(null, 200),
         ]);
 
         $api = new Webhook();
@@ -118,7 +119,7 @@ describe('Webhook', function () {
 
     it('creates a webhook subscription', function () {
         Http::fake([
-            'c/*/webhooks/subscriptions' => Http::response([
+            'c/*/subscriptions' => Http::response([
                 'data' => [
                     'id' => 'sub_new',
                     'sink' => 'https://example.com/new-hook',
@@ -169,7 +170,7 @@ describe('Webhook', function () {
         $subscriptionId = 'sub_abc123';
 
         Http::fake([
-            'c/*/webhooks/subscriptions/'.$subscriptionId => Http::response([
+            'c/*/subscriptions/'.$subscriptionId => Http::response([
                 'data' => [
                     'id' => $subscriptionId,
                     'sink' => 'https://example.com/updated-hook',
@@ -201,7 +202,7 @@ describe('Webhook', function () {
 
     it('handles error on create webhook subscription', function () {
         Http::fake([
-            'c/*/webhooks/subscriptions' => Http::response([
+            'c/*/subscriptions' => Http::response([
                 'code' => 'UNAUTHORIZED',
                 'message' => 'Unauthorized',
             ], 401),
@@ -220,7 +221,7 @@ describe('Webhook', function () {
 
     it('handles error on delete webhook subscription', function () {
         Http::fake([
-            'c/*/webhooks/subscriptions/*' => Http::response([
+            'c/*/subscriptions/*' => Http::response([
                 'code' => 'NOT_FOUND',
                 'message' => 'Not found',
             ], 404),
@@ -234,7 +235,7 @@ describe('Webhook', function () {
 
     it('handles error on edit webhook subscription', function () {
         Http::fake([
-            'c/*/webhooks/subscriptions/*' => Http::response([
+            'c/*/subscriptions/*' => Http::response([
                 'code' => 'UNAUTHORIZED',
                 'message' => 'Unauthorized',
             ], 401),
@@ -257,4 +258,55 @@ describe('Webhook', function () {
         expect($entity->id)->toBeNull()
             ->and($entity->sink)->toBeNull();
     });
+
+    it('sends each request to the documented subscriptions endpoint', function (string $method, string $url, Closure $call) {
+        Http::fake([
+            '*' => Http::response(['data' => []], 200),
+        ]);
+
+        $call(new Webhook());
+
+        Http::assertSent(function (Request $request) use ($method, $url) {
+            return $request->method() === $method && $request->url() === $url;
+        });
+        Http::assertNotSent(function (Request $request) {
+            return str_contains($request->url(), '/webhooks/');
+        });
+    })->with([
+        'list' => [
+            'GET',
+            'https://api-v2.fattureincloud.it/c/fake_id/subscriptions',
+            fn (Webhook $api) => $api->list(),
+        ],
+        'detail' => [
+            'GET',
+            'https://api-v2.fattureincloud.it/c/fake_id/subscriptions/sub_abc123',
+            fn (Webhook $api) => $api->detail('sub_abc123'),
+        ],
+        'create' => [
+            'POST',
+            'https://api-v2.fattureincloud.it/c/fake_id/subscriptions',
+            fn (Webhook $api) => $api->create([
+                'data' => [
+                    'sink' => 'https://example.com/hook',
+                    'types' => ['it.fattureincloud.webhooks.entities.clients.create'],
+                ],
+            ]),
+        ],
+        'edit' => [
+            'PUT',
+            'https://api-v2.fattureincloud.it/c/fake_id/subscriptions/sub_abc123',
+            fn (Webhook $api) => $api->edit('sub_abc123', [
+                'data' => [
+                    'sink' => 'https://example.com/hook',
+                    'types' => ['it.fattureincloud.webhooks.entities.clients.create'],
+                ],
+            ]),
+        ],
+        'delete' => [
+            'DELETE',
+            'https://api-v2.fattureincloud.it/c/fake_id/subscriptions/sub_abc123',
+            fn (Webhook $api) => $api->delete('sub_abc123'),
+        ],
+    ]);
 });

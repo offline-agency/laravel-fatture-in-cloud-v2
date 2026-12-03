@@ -8,6 +8,9 @@ All notable changes to `laravel-fatture-in-cloud-v2` will be documented in this 
 - Support for **Laravel 13** (illuminate `^13.0`, Testbench `^11.0`).
 - Laravel 13 row in CI matrix (PHP 8.4/8.5).
 
+### Fixed
+- `Webhook` now calls the documented `c/{company_id}/subscriptions` endpoints instead of `c/{company_id}/webhooks/subscriptions`.
+
 ## [3.0.0] - 2026-03-28
 
 ### Added
